@@ -1,0 +1,107 @@
+{
+  "ffmpeg": "/usr/local/bin/ffmpeg",
+  "ffprobe": "/usr/local/bin/ffprobe",
+  "data_dir": "data",
+  "max_upload_mb": 4096,
+  "tts": {
+    "provider": "korva",
+    "timeout": 120,
+    "retries": 2,
+    "workers": 2,
+    "default_lang": "vi",
+    "replacements": [],
+    "providers": {
+      "vieneu": {
+        "label": "VieNeu-TTS",
+        "voices_url": "${TTS_BASE_URL}/web/voices",
+        "url": "${TTS_BASE_URL}/v1/audio/speech",
+        "method": "POST",
+        "headers": {
+          "Authorization": "Bearer ${TTS_API_KEY}"
+        },
+        "body_type": "json",
+        "body": {
+          "model": "vieneu-v3-nano",
+          "voice": "{voice}",
+          "input": "{text}",
+          "response_format": "wav",
+          "sample_rate": 24000
+        },
+        "response_type": "audio",
+        "response_path": "",
+        "default_voice": "Mai Anh",
+        "voices": []
+      },
+      "korva": {
+        "label": "KorvaTTS",
+        "voices_url": [
+          "${KORVATTS_BASE_URL}/web/voices",
+          "${KORVATTS_BASE_URL}/api/voices"
+        ],
+        "voices_path": "voices",
+        "url": "${KORVATTS_BASE_URL}/api/tts",
+        "method": "POST",
+        "headers": {
+          "Authorization": "Bearer ${KORVATTS_API_TOKEN}",
+          "Content-Type": "application/json"
+        },
+        "body_type": "json",
+        "body": {
+          "text": "{text}",
+          "voice": "{voice}",
+          "speed": "{speed}"
+        },
+        "response_type": "audio",
+        "response_path": "",
+        "default_voice": "khanh_vy",
+        "voices": [
+          "bao_kim",
+          "gia_bao",
+          "hoang_nam",
+          "huu_dat",
+          "khanh_vy",
+          "ngoc_huyen",
+          "phuong_linh",
+          "quang_huy",
+          "quynh_nhu",
+          "thanh_phong"
+        ]
+      }
+    }
+  },
+  "render": {
+    "base_speed": 1.0,
+    "max_speedup": 1.3,
+    "max_lead_sec": 1.5,
+    "max_delay_sec": 1.5,
+    "gap_sec": 0.08,
+    "retime_sub": true,
+    "sub_mode": "burn",
+    "audio_mode": "duck",
+    "bg_volume": 0.35,
+    "duck_threshold": 0.03,
+    "duck_ratio": 8,
+    "audio_bitrate": "192k",
+    "font_name": "DejaVu Sans",
+    "font_size": 30,
+    "fonts_dir": "assets/fonts",
+    "fonts": [
+      "DejaVu Sans",
+      "Be Vietnam Pro",
+      "Noto Sans",
+      "Roboto",
+      "Open Sans",
+      "Montserrat",
+      "Lato",
+      "Oswald",
+      "Playfair Display"
+    ],
+    "encoder": "auto",
+    "decoder": "auto",
+    "video_bitrate_kbps": 0,
+    "rkmpp_extra_args": [
+      "-rc_mode",
+      "VBR"
+    ]
+  }
+}

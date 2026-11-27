@@ -1,0 +1,1174 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SubDub Orange Pi</title>
+<script>
+(() => {
+  const saved = localStorage.getItem('subdub-theme');
+  const dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.dataset.theme = saved || (dark ? 'dark' : 'light');
+})();
+</script>
+<style>
+  :root { color-scheme:light;
+          --bg:#f4f6f9; --card:#fff; --ink:#1c2230; --mute:#667085; --line:#e2e5ea;
+          --acc:#e8590c; --acc2:#c2410c; --ok:#2b8a3e; --err:#c92a2a; --soft:#eef1f5;
+          --shadow:0 10px 26px rgba(15,23,42,.10); --overlay:rgba(15,23,42,.45); }
+  :root[data-theme="dark"] { color-scheme:dark;
+          --bg:#12151b; --card:#1d222b; --ink:#e8ebf0; --mute:#98a2b3; --line:#2c3340;
+          --acc:#ff8a3d; --acc2:#ff7a22; --ok:#51cf66; --err:#ff6b6b; --soft:#232a35;
+          --shadow:0 14px 34px rgba(0,0,0,.45); --overlay:rgba(0,0,0,.62); }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .top { position:sticky; top:0; z-index:20; background:var(--card); border-bottom:1px solid var(--line); }
+  .top-in { max-width:1640px; margin:0 auto; padding:12px 24px; display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+  .brand h1 { font-size:21px; margin:0; line-height:1.1; letter-spacing:.01em; }
+  .brand span { color:var(--mute); font-size:12.5px; }
+  .top-status { margin-left:auto; display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .wrap { max-width:1640px; margin:0 auto; padding:20px 24px 40px; }
+  .layout { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:18px; align-items:start; }
+  @media (max-width: 1080px) { .layout { grid-template-columns:minmax(0,1fr); } }
+  .stack { display:flex; flex-direction:column; gap:16px; min-width:0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; }
+  .card h2 { font-size:12.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--mute); margin:0 0 14px; }
+  .card h3 { margin:0 0 4px; font-size:16px; }
+  .grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px 16px; }
+  .grid.three { grid-template-columns:repeat(3, minmax(0,1fr)); }
+  @media (max-width: 720px) { .grid, .grid.three { grid-template-columns:minmax(0,1fr); } }
+  .cards2 { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:16px; align-items:start; }
+  @media (max-width: 900px) { .cards2 { grid-template-columns:minmax(0,1fr); } }
+  .span2 { grid-column:span 2; }
+  @media (max-width: 720px) { .span2 { grid-column:auto; } }
+  label { display:block; font-size:12.5px; color:var(--mute); margin-bottom:5px; }
+  label b { color:var(--ink); }
+  input[type=text], input[type=number], select, input[type=file] {
+    width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:9px;
+    background:var(--bg); color:var(--ink); font:inherit; }
+  input[type=file] { padding:7px 9px; }
+  input[type=range] { width:100%; accent-color:var(--acc); margin:2px 0 0; }
+  .check { display:flex; align-items:center; gap:9px; color:var(--ink); font-size:15px; margin:0; }
+  .check input { width:18px; height:18px; accent-color:var(--acc); }
+  button { font:inherit; border:0; border-radius:9px; padding:10px 18px; cursor:pointer; font-weight:600; }
+  .primary { background:var(--acc); color:#fff; }
+  .primary:hover { background:var(--acc2); }
+  button:disabled { opacity:.5; cursor:default; }
+  .ghost { background:transparent; border:1px solid var(--line); color:var(--ink); }
+  .ghost:hover { background:var(--soft); }
+  .sm { padding:7px 12px; font-size:14px; border-radius:8px; }
+  .danger { color:var(--err); border-color:var(--err); }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; min-width:0; }
+  .row.between { justify-content:space-between; }
+  .grow { flex:1 1 220px; min-width:0; }
+  .muted { color:var(--mute); }
+  .small { font-size:12.5px; }
+  .hint { font-size:12px; color:var(--mute); margin-top:5px; }
+  .pill { font-size:11.5px; padding:2px 9px; border-radius:99px; border:1px solid var(--line); color:var(--mute); white-space:nowrap; }
+  button.pill { background:transparent; padding:3px 10px; font-size:11.5px; font-weight:600; }
+  button.pill:hover { background:var(--soft); }
+  .pill.on, .pill.done { color:var(--ok); border-color:var(--ok); }
+  .pill.off, .pill.error { color:var(--err); border-color:var(--err); }
+  .pill.running, .pill.queued { color:var(--acc); border-color:var(--acc); }
+  .caps { display:flex; flex-wrap:wrap; gap:6px; }
+  .bar { height:10px; background:var(--soft); border:1px solid var(--line); border-radius:99px; overflow:hidden; }
+  .bar > i { display:block; height:100%; width:0; background:var(--acc); transition:width .4s; }
+  pre { background:var(--soft); border:1px solid var(--line); border-radius:9px; padding:10px;
+        max-height:260px; overflow:auto; font-size:12px; white-space:pre-wrap; word-break:break-word; margin:8px 0 0; }
+  code { background:var(--soft); border:1px solid var(--line); border-radius:5px; padding:1px 5px; font-size:12.5px; }
+  .err { color:var(--err); font-weight:600; }
+  .dl { display:inline-block; margin:6px 8px 0 0; padding:7px 13px; border-radius:8px;
+        background:var(--ok); color:#fff; text-decoration:none; font-weight:600; font-size:14px; }
+  .dl2 { display:inline-block; margin:6px 8px 0 0; padding:7px 13px; border-radius:8px;
+         border:1px solid var(--line); color:var(--ink); text-decoration:none; font-weight:600; font-size:14px; }
+  .link { color:var(--acc); text-decoration:none; font-weight:600; }
+  [hidden] { display:none !important; }
+  .empty { text-align:center; color:var(--mute); padding:34px 14px; border:1px dashed var(--line); border-radius:12px; font-size:13.5px; }
+  /* ---- sidebar dự án */
+  .sidebar { position:sticky; top:82px; }
+  .plist { display:flex; flex-direction:column; gap:8px; margin-top:12px;
+           max-height:calc(100vh - 272px); overflow:auto; padding-right:2px; }
+  .pitem { display:grid; grid-template-columns:76px minmax(0,1fr) auto; gap:10px; align-items:center;
+           padding:8px; border:1px solid var(--line); border-radius:11px; background:var(--bg);
+           cursor:pointer; text-align:left; width:100%; color:var(--ink); }
+  .pitem:hover { border-color:var(--acc); }
+  .pitem.active { border-color:var(--acc); box-shadow:inset 0 0 0 1px var(--acc); }
+  .pitem .th { width:76px; aspect-ratio:16/9; border-radius:7px; overflow:hidden; background:#151a22;
+               display:flex; align-items:center; justify-content:center; color:#8b97a8; font-size:18px; }
+  .pitem .th img { width:100%; height:100%; object-fit:cover; display:block; }
+  .pitem .nm { font-weight:600; font-size:13.5px; line-height:1.25; word-break:break-word;
+               display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .pitem .mt { color:var(--mute); font-size:11.5px; margin-top:2px; }
+  .video { width:100%; aspect-ratio:16/9; background:#000; border-radius:10px; display:block; }
+  .dgrid { display:grid; grid-template-columns:minmax(0,1fr) 370px; gap:16px; align-items:start; }
+  @media (max-width: 1240px) { .dgrid { grid-template-columns:minmax(0,1fr); } }
+  .ptitle { margin:0 0 3px; font-size:20px; line-height:1.25; word-break:break-word; }
+  .run { border-top:1px solid var(--line); padding:12px 0; }
+  .run:first-child { border-top:0; padding-top:0; }
+  .run .outs { margin-top:2px; }
+  .run details { margin-top:6px; }
+  .run summary { cursor:pointer; color:var(--mute); font-size:12.5px; }
+  .jobcard { position:fixed; right:18px; bottom:18px; z-index:50; width:min(420px, calc(100vw - 36px));
+             max-height:65vh; overflow:auto; background:var(--card); border:1px solid var(--line);
+             border-radius:14px; padding:16px 18px; box-shadow:0 16px 44px rgba(0,0,0,.22); }
+  .audcard { position:fixed; left:18px; bottom:18px; z-index:50; width:min(360px, calc(100vw - 36px));
+             background:var(--card); border:1px solid var(--line); border-radius:14px;
+             padding:14px 16px; box-shadow:0 16px 44px rgba(0,0,0,.22); }
+  .audcard audio { width:100%; margin-top:8px; }
+  .x { background:transparent; color:var(--mute); padding:2px 8px; font-size:18px; line-height:1; }
+  .x:hover { background:var(--soft); color:var(--ink); }
+  .testrow { margin-top:14px; }
+  .sep { height:1px; background:var(--line); margin:16px 0; border:0; }
+  /* ---- modal */
+  .modal { position:fixed; inset:0; z-index:100; background:var(--overlay); display:flex;
+           align-items:center; justify-content:center; padding:20px; }
+  .modal-card { background:var(--card); border:1px solid var(--line); border-radius:16px;
+                max-width:660px; width:100%; max-height:86vh; overflow:auto; padding:20px 22px;
+                box-shadow:var(--shadow); }
+  .modal-card h3 { margin:0; font-size:18px; }
+  .kv { display:grid; grid-template-columns:150px minmax(0,1fr); gap:7px 14px; font-size:13.5px; }
+  .kv b { color:var(--mute); font-weight:600; }
+  /* ---- footer */
+  .foot { border-top:1px solid var(--line); background:var(--card); margin-top:32px; }
+  .foot-in { max-width:1640px; margin:0 auto; padding:16px 24px; color:var(--mute);
+             font-size:13px; text-align:center; }
+  .foot a { color:var(--acc); font-weight:600; text-decoration:none; }
+  .foot a:hover { text-decoration:underline; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <h1>SubDub Orange Pi</h1>
+      <span>Phụ đề SRT + lồng tiếng TTS chạy trên Orange Pi Rockchip 3588</span>
+    </div>
+    <div class="top-status" id="caps">Đang kiểm tra…</div>
+    <button class="ghost sm" id="theme" type="button" title="Chuyển giao diện sáng/tối">Nền tối</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="layout">
+    <main class="stack" style="min-width:0">
+      <!-- ==================================================== TẠO DỰ ÁN -->
+      <section id="view-create">
+        <form id="f" class="stack">
+          <div class="card">
+            <h2>1 · Dự án &amp; file đầu vào</h2>
+            <div class="grid">
+              <div class="span2"><label>Tên dự án</label>
+                <input type="text" id="c_name" placeholder="Để trống = lấy tên file video" maxlength="120"></div>
+              <div><label>Video</label><input type="file" id="c_video" accept="video/*,.mkv" required></div>
+              <div><label>Phụ đề SRT</label><input type="file" id="c_srt" accept=".srt" required></div>
+            </div>
+            <div class="hint">Video + SRT được lưu thành một dự án và hiện ở cột bên phải. Mở lại dự án để xem và lồng tiếng lại bằng giọng khác mà không phải tải lên lần nữa.</div>
+          </div>
+
+          <div class="cards2">
+            <div class="card">
+              <h2>2 · Phụ đề</h2>
+              <div class="grid">
+                <div class="span2">
+                  <label>Kiểu gắn</label>
+                  <select id="c_sub_mode">
+                    <option value="burn">Burn-in (in cứng vào hình)</option>
+                    <option value="soft">Soft (track phụ đề, không encode lại)</option>
+                    <option value="both">Cả hai (xuất 2 file)</option>
+                  </select>
+                </div>
+                <div class="span2">
+                  <label>Phụ đề theo giọng</label>
+                  <select id="c_retime_sub">
+                    <option value="1">Căn lại theo giọng đọc</option>
+                    <option value="0">Giữ nguyên thời gian SRT gốc</option>
+                  </select>
+                </div>
+                <div><label>Font</label>
+                  <select id="c_font_name">
+                    <option value="DejaVu Sans">DejaVu Sans</option>
+                  </select>
+                  <div class="hint">Các font web phổ biến đã đóng gói sẵn, hỗ trợ tiếng Việt.</div>
+                </div>
+                <div><label>Cỡ chữ (px, quy theo video 720p)</label>
+                  <input type="number" id="c_font_size" value="30" min="12" max="100"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>4 · Encode (Orange Pi)</h2>
+              <div class="grid">
+                <div class="span2">
+                  <label>Encoder</label>
+                  <select id="c_encoder">
+                    <option value="auto">Tự chọn (rkmpp nếu có)</option>
+                    <option value="h264_rkmpp">h264_rkmpp</option>
+                    <option value="hevc_rkmpp">hevc_rkmpp</option>
+                    <option value="libx264">libx264 (CPU)</option>
+                  </select>
+                </div>
+                <div class="span2">
+                  <label>Decoder (khi burn-in)</label>
+                  <select id="c_decoder">
+                    <option value="auto">Tự chọn (rkmpp nếu có)</option>
+                    <option value="rkmpp">rkmpp</option>
+                    <option value="software">Phần mềm</option>
+                  </select>
+                </div>
+              </div>
+              <div class="hint">Nếu pipeline phần cứng lỗi, app tự thử lại với decode phần mềm rồi libx264.</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>3 · Lồng tiếng (TTS)</h2>
+            <label class="check"><input type="checkbox" id="c_dub" checked> Tạo giọng nói từ phụ đề và gắn vào video</label>
+            <div id="c_dubopts">
+              <div class="grid" style="margin-top:14px">
+                <div>
+                  <label>Dịch vụ TTS</label>
+                  <select id="c_provider"></select>
+                </div>
+                <div>
+                  <label>Giọng đọc</label>
+                  <select id="c_voice"><option value="">Đang tải danh sách giọng…</option></select>
+                  <div class="hint" id="c_voice_note">Đang tải danh sách giọng…</div>
+                </div>
+                <div>
+                  <label>Tốc độ đọc cơ bản <b data-val="c_tts_speed">1.00</b>×</label>
+                  <input type="range" id="c_tts_speed" min="0.8" max="1.4" step="0.05" value="1.0">
+                  <div class="hint" id="c_speed_note"></div>
+                </div>
+                <div>
+                  <label>Âm thanh gốc</label>
+                  <select id="c_audio_mode">
+                    <option value="duck">Trộn, hạ âm gốc khi có lời</option>
+                    <option value="replace">Thay hoàn toàn bằng giọng TTS</option>
+                    <option value="extra">Thêm track audio riêng (2 luồng)</option>
+                  </select>
+                </div>
+                <div id="c_bgwrap">
+                  <label>Âm lượng nền gốc <b data-val="c_bg_volume">0.35</b></label>
+                  <input type="range" id="c_bg_volume" min="0" max="1" step="0.05" value="0.35">
+                </div>
+                <div>
+                  <label>Tăng tốc giọng tối đa <b data-val="c_max_speedup">1.30</b>×</label>
+                  <input type="range" id="c_max_speedup" min="1" max="1.8" step="0.05" value="1.3">
+                  <div class="hint">Dùng khi lời dài hơn khung phụ đề. Đặt 1.0 để tắt.</div>
+                </div>
+                <div>
+                  <label>Cho phép giọng đi TRƯỚC hình tối đa <b data-val="c_max_lead">1.50</b> giây</label>
+                  <input type="range" id="c_max_lead" min="0" max="3" step="0.25" value="1.5">
+                </div>
+                <div>
+                  <label>Cho phép giọng trễ SAU hình tối đa <b data-val="c_max_delay">1.50</b> giây</label>
+                  <input type="range" id="c_max_delay" min="0" max="3" step="0.25" value="1.5">
+                </div>
+              </div>
+              <div class="row testrow">
+                <input type="text" id="c_tts_text" class="grow" value="Xin chào, đây là giọng đọc thử.">
+                <button type="button" class="ghost" id="c_ttstest">Nghe thử TTS</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="row">
+            <button class="primary" id="c_go" type="submit">Lưu dự án &amp; bắt đầu xử lý</button>
+            <button class="ghost" id="c_save" type="button">Chỉ lưu dự án</button>
+            <span id="c_msg" class="err small"></span>
+          </div>
+        </form>
+      </section>
+
+      <!-- ==================================================== CHI TIẾT DỰ ÁN -->
+      <section id="view-detail" hidden>
+        <div class="row between" style="margin-bottom:14px">
+          <div style="min-width:0">
+            <h2 id="ptitle" class="ptitle"></h2>
+            <div class="muted small" id="pmeta"></div>
+          </div>
+          <button class="ghost sm danger" id="pdel">Xoá dự án</button>
+        </div>
+
+        <div class="dgrid">
+          <div class="stack">
+            <div class="card">
+              <video id="pvideo" class="video" controls preload="metadata">
+                <track id="ptrack" kind="subtitles" srclang="vi" label="Tiếng Việt" default>
+              </video>
+              <div class="row" id="plinks"></div>
+            </div>
+
+            <div class="card">
+              <div class="row between" style="margin-bottom:6px">
+                <h2 style="margin:0">Phụ đề SRT</h2>
+                <span class="muted small" id="psrtname"></span>
+              </div>
+              <pre id="psrt"></pre>
+            </div>
+
+            <div class="card">
+              <h2>Lịch sử render</h2>
+              <div id="pruns"></div>
+            </div>
+          </div>
+
+          <aside class="stack">
+            <form id="rf" class="card">
+              <h2>Lồng tiếng lại</h2>
+              <div class="grid">
+                <div>
+                  <label>Dịch vụ TTS</label>
+                  <select id="r_provider"></select>
+                </div>
+                <div>
+                  <label>Giọng đọc</label>
+                  <select id="r_voice"><option value="">Đang tải danh sách giọng…</option></select>
+                  <div class="hint" id="r_voice_note">Đang tải danh sách giọng…</div>
+                </div>
+                <div>
+                  <label>Tốc độ đọc <b data-val="r_tts_speed">1.00</b>×</label>
+                  <input type="range" id="r_tts_speed" min="0.8" max="1.4" step="0.05" value="1.0">
+                  <div class="hint" id="r_speed_note"></div>
+                </div>
+                <div>
+                  <label>Âm thanh gốc</label>
+                  <select id="r_audio_mode">
+                    <option value="duck">Trộn, hạ âm gốc khi có lời</option>
+                    <option value="replace">Thay hoàn toàn bằng giọng TTS</option>
+                    <option value="extra">Thêm track audio riêng</option>
+                  </select>
+                </div>
+                <div id="r_bgwrap">
+                  <label>Âm lượng nền gốc <b data-val="r_bg_volume">0.35</b></label>
+                  <input type="range" id="r_bg_volume" min="0" max="1" step="0.05" value="0.35">
+                </div>
+                <div>
+                  <label>Kiểu gắn phụ đề</label>
+                  <select id="r_sub_mode">
+                    <option value="burn">Burn-in</option>
+                    <option value="soft">Soft</option>
+                    <option value="both">Cả hai</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Cỡ chữ phụ đề</label>
+                  <input type="number" id="r_font_size" min="12" max="100">
+                </div>
+                <div>
+                  <label>Font phụ đề</label>
+                  <select id="r_font_name"></select>
+                </div>
+              </div>
+              <details style="margin-top:12px">
+                <summary class="muted small" style="cursor:pointer">Tuỳ chọn khớp giọng / encode</summary>
+                <div class="grid" style="margin-top:12px">
+                  <div>
+                    <label>Tăng tốc tối đa <b data-val="r_max_speedup">1.30</b>×</label>
+                    <input type="range" id="r_max_speedup" min="1" max="1.8" step="0.05" value="1.3">
+                  </div>
+                  <div>
+                    <label>Đi trước hình tối đa <b data-val="r_max_lead">1.50</b>s</label>
+                    <input type="range" id="r_max_lead" min="0" max="3" step="0.25" value="1.5">
+                  </div>
+                  <div>
+                    <label>Trễ sau hình tối đa <b data-val="r_max_delay">1.50</b>s</label>
+                    <input type="range" id="r_max_delay" min="0" max="3" step="0.25" value="1.5">
+                  </div>
+                  <div>
+                    <label>Phụ đề theo giọng</label>
+                    <select id="r_retime_sub">
+                      <option value="1">Căn lại theo giọng đọc</option>
+                      <option value="0">Giữ nguyên SRT gốc</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label>Encoder</label>
+                    <select id="r_encoder">
+                      <option value="auto">Tự chọn</option>
+                      <option value="h264_rkmpp">h264_rkmpp</option>
+                      <option value="hevc_rkmpp">hevc_rkmpp</option>
+                      <option value="libx264">libx264</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label>Decoder</label>
+                    <select id="r_decoder">
+                      <option value="auto">Tự chọn</option>
+                      <option value="rkmpp">rkmpp</option>
+                      <option value="software">Phần mềm</option>
+                    </select>
+                  </div>
+                </div>
+              </details>
+              <label class="check" style="margin-top:14px"><input type="checkbox" id="r_dub" checked> Lồng tiếng (bỏ chọn = chỉ render phụ đề)</label>
+              <div class="row testrow">
+                <input type="text" id="r_tts_text" class="grow" value="Xin chào, đây là giọng đọc thử.">
+                <button type="button" class="ghost" id="r_ttstest">Nghe thử</button>
+              </div>
+              <div class="row" style="margin-top:14px">
+                <button class="primary" id="r_go" type="submit">Render lại</button>
+                <span id="r_msg" class="err small"></span>
+              </div>
+            </form>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================================================== SIDEBAR DỰ ÁN -->
+    <aside class="sidebar">
+      <div class="card">
+        <div class="row between">
+          <h2 style="margin:0">Dự án <span id="pcount"></span></h2>
+          <button class="ghost sm" id="prefresh" type="button" title="Tải lại danh sách">Làm mới</button>
+        </div>
+        <button class="primary sm" id="pnew" type="button" style="width:100%;margin-top:12px">+ Tạo dự án mới</button>
+        <div id="pempty" class="empty" hidden>Chưa có dự án nào.<br>Tải video + SRT lên để bắt đầu.</div>
+        <div id="plist" class="plist"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<footer class="foot">
+  <div class="foot-in">2026 - Copyright by <a href="https://orangepi.vn" target="_blank" rel="noopener">Orange Pi Việt Nam</a></div>
+</footer>
+
+<!-- tiến độ render -->
+<div class="jobcard" id="jobcard" hidden>
+  <div class="row between" style="margin-bottom:8px">
+    <b id="jstage">…</b>
+    <button class="x" id="jclose" title="Ẩn (job vẫn chạy)" aria-label="Ẩn">&times;</button>
+  </div>
+  <div class="bar"><i id="jbar"></i></div>
+  <div class="row between small" style="margin-top:5px">
+    <span id="jpct" class="muted">0%</span>
+    <span id="jstatus" class="muted"></span>
+  </div>
+  <div id="jresult"></div>
+  <details id="jlogwrap"><summary class="muted small" style="cursor:pointer">Log chi tiết</summary><pre id="jlog"></pre></details>
+</div>
+
+<!-- nghe thử TTS -->
+<div class="audcard" id="audcard" hidden>
+  <div class="row between">
+    <b>Nghe thử TTS</b>
+    <button class="x" id="audclose" aria-label="Đóng">&times;</button>
+  </div>
+  <audio id="aud" controls></audio>
+  <div class="hint" id="audmsg"></div>
+</div>
+
+<!-- modal thông báo cấu hình -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="row between" style="margin-bottom:12px">
+      <h3 id="modal-title"></h3>
+      <button class="x" id="modal-x" aria-label="Đóng">&times;</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g,
+  c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtDate = iso => { const d = new Date(iso); return isNaN(d) ? (iso || '') : d.toLocaleString('vi-VN'); };
+const STATUS = { done: 'xong', error: 'lỗi', running: 'đang chạy', queued: 'đang chờ' };
+
+let CAPS = null, DEFAULTS = null, CURRENT = null, PROJECTS = [], TIMER = null;
+const VOICES = {}, VOICE_INFLIGHT = {}, VOICE_INFO = {}, VOICE_WANTED = { c: '', r: '' };
+
+/* ---------------------------------------------------------------- giao diện sáng/tối */
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  $('#theme').textContent = t === 'dark' ? 'Nền sáng' : 'Nền tối';
+  localStorage.setItem('subdub-theme', t);
+}
+$('#theme').onclick = () =>
+  applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+applyTheme(document.documentElement.dataset.theme || 'light');
+
+/* ---------------------------------------------------------------- modal */
+function showModal(title, html) {
+  $('#modal-title').textContent = title;
+  $('#modal-body').innerHTML = html;
+  $('#modal').hidden = false;
+}
+function closeModal() { $('#modal').hidden = true; }
+$('#modal-x').onclick = closeModal;
+$('#modal').onclick = e => { if (e.target === $('#modal')) closeModal(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+/* ---------------------------------------------------------------- khởi động */
+(async function init() {
+  try {
+    CAPS = await (await fetch('/api/capabilities')).json();
+  } catch (e) {
+    $('#caps').innerHTML = '<span class="pill off">Không gọi được API</span>';
+  }
+  if (CAPS) {
+    DEFAULTS = CAPS.defaults || {};
+    renderCaps();
+    fillProviderSelects();
+    fillFontSelects();
+    applyDefaults(DEFAULTS);
+  }
+  loadProjects();
+})();
+
+function renderCaps() {
+  let pills = '';
+  const sys = (t, on, key) =>
+    `<button type="button" class="pill ${on ? 'on' : 'off'}" data-sys="${esc(key)}" title="Xem chi tiết cấu hình">${esc(t)}</button>`;
+  if (!CAPS.ok) pills += sys('ffmpeg: lỗi', false, 'ffmpeg');
+  else {
+    pills += sys('ffmpeg', true, 'ffmpeg')
+           + sys('h264_rkmpp', CAPS.h264_rkmpp, 'h264_rkmpp')
+           + sys('hevc_rkmpp', CAPS.hevc_rkmpp, 'hevc_rkmpp')
+           + sys('rkmpp decode', CAPS.rkmpp_decode, 'rkmpp_decode')
+           + sys('libx264', CAPS.libx264, 'libx264')
+           + sys('burn phụ đề', CAPS.burn_available, 'libass');
+  }
+  (CAPS.providers || []).forEach(p => {
+    pills += `<button type="button" class="pill ${p.configured ? 'on' : 'off'}" data-prov="${esc(p.id)}"
+      title="Xem chi tiết cấu hình">${esc(p.label)}: ${p.configured ? 'sẵn sàng' : 'thiếu cấu hình'}</button>`;
+  });
+  $('#caps').innerHTML = pills;
+}
+
+$('#caps').onclick = e => {
+  const b = e.target.closest('button[data-sys],button[data-prov]');
+  if (!b) return;
+  if (b.dataset.prov) openProviderModal(b.dataset.prov);
+  else openSystemModal(b.dataset.sys);
+};
+
+function openSystemModal(key) {
+  if (!CAPS) return;
+  const yn = v => v ? '<span class="pill on">có</span>' : '<span class="pill off">không</span>';
+  let body = `<div class="kv">
+    <b>Lệnh cấu hình</b><span style="word-break:break-all">${esc(CAPS.configured || '—')}</span>
+    <b>Đang dùng</b><span style="word-break:break-all">${esc(CAPS.ffmpeg_path || '—')}</span>
+    <b>Phiên bản</b><span style="word-break:break-word">${esc(CAPS.version || '—')}</span>
+    <b>Encoder H.264</b><span>${yn(CAPS.h264_rkmpp)}</span>
+    <b>Encoder HEVC</b><span>${yn(CAPS.hevc_rkmpp)}</span>
+    <b>Decoder H.264</b><span>${yn(CAPS.h264_rkmpp_decode)}</span>
+    <b>Decoder HEVC</b><span>${yn(CAPS.hevc_rkmpp_decode)}</span>
+    <b>Hwaccel rkmpp</b><span>${yn(CAPS.rkmpp_hwaccel)}</span>
+    <b>libx264 (CPU)</b><span>${yn(CAPS.libx264)}</span>
+    <b>libass (phụ đề)</b><span>${yn(CAPS.libass)}</span>
+    ${CAPS.libass_fallback ? `<b>ffmpeg burn dự phòng</b><span style="word-break:break-all">${esc(CAPS.libass_fallback.ffmpeg_path || '')}</span>` : ''}
+    <b>File .env</b><span>${CAPS.env_file ? 'đã đọc' : 'chưa có'}</span>
+  </div>`;
+  if (CAPS.config) {
+    body += `<p class="small muted" style="margin:12px 0 4px">Cấu hình build của ffmpeg:</p>
+      <pre>${esc(CAPS.config)}</pre>`;
+  }
+  const notes = [];
+  if (!CAPS.ok) {
+    notes.push(`<p class="err small" style="margin:12px 0 0">Không chạy được ffmpeg/ffprobe: ${esc(CAPS.error || '')}</p>`);
+    notes.push(`<p class="small muted">Cài <b>ffmpeg-rockchip</b> (có <code>h264_rkmpp</code> và filter <code>subtitles</code>), rồi khai báo đường dẫn trong file <code>.env</code>:</p>
+      <pre>SUBDUB_FFMPEG=/usr/local/bin/ffmpeg
+SUBDUB_FFPROBE=/usr/local/bin/ffprobe</pre>
+      <p class="small muted">Kiểm tra: <code>ffmpeg -hide_banner -encoders | grep rkmpp</code> và <code>ffmpeg -hide_banner -filters | grep subtitles</code>.</p>`);
+  } else {
+    if (CAPS.auto_switched_from)
+      notes.push(`Lệnh <code>${esc(CAPS.auto_switched_from)}</code> không có rkmpp nên app đã <b>tự dùng</b> <code>${esc(CAPS.ffmpeg_path)}</code>.`);
+    if (CAPS.suggested_ffmpeg)
+      notes.push(`ffmpeg đang dùng không có rkmpp. Tìm thấy <code>${esc(CAPS.suggested_ffmpeg)}</code> có rkmpp — thêm <code>SUBDUB_FFMPEG=${esc(CAPS.suggested_ffmpeg)}</code> vào <code>.env</code> rồi khởi động lại.`);
+    if (!CAPS.h264_rkmpp && !CAPS.hevc_rkmpp)
+      notes.push('Không có encoder rkmpp: app sẽ fallback sang libx264 (CPU, chậm hơn). Kiểm tra <code>ffmpeg -hide_banner -encoders | grep rkmpp</code> bằng đúng binary ở trên.');
+    if (!CAPS.rkmpp_decode)
+      notes.push('Không có decoder rkmpp/hwaccel rkmpp: khi burn-in app sẽ giải mã bằng CPU (chậm hơn).');
+    if (!CAPS.libx264)
+      notes.push('Không có libx264: nếu rkmpp lỗi sẽ không còn đường fallback khi burn-in.');
+    if (!CAPS.libass && CAPS.libass_fallback)
+      notes.push(`ffmpeg đang dùng thiếu <code>libass</code>; khi burn-in app sẽ tự dùng <code>${esc(CAPS.libass_fallback.ffmpeg_path)}</code> (software/libx264).`);
+    else if (!CAPS.libass)
+      notes.push('Không có filter <code>subtitles</code> (libass) và không tìm thấy ffmpeg khác có libass: burn-in phụ đề sẽ lỗi. Cài ffmpeg có <code>--enable-libass</code>.');
+    if (!CAPS.env_file)
+      notes.push('Chưa có file <code>.env</code>. Tạo từ <code>.env.example</code> để cấu hình khoá TTS.');
+    if (!notes.length)
+      notes.push('Cấu hình encode/decode đầy đủ.');
+  }
+  body += notes.map(n => n.startsWith('<p') ? n : `<p class="small muted" style="margin:10px 0 0">${n}</p>`).join('');
+  showModal('Hệ thống encode / decode', body);
+}
+
+function openProviderModal(pid) {
+  const p = providerMeta(pid);
+  if (!p.id) return;
+  const state = p.configured
+    ? '<span class="pill on">sẵn sàng</span>'
+    : '<span class="pill off">thiếu / sai cấu hình</span>';
+  let body = `<div class="kv">
+    <b>Dịch vụ</b><span>${esc(p.label)} <span class="muted">(${esc(p.id)})</span></span>
+    <b>Trạng thái</b><span>${state}</span>
+    <b>URL TTS</b><span style="word-break:break-all">${esc(p.url || '—')}</span>
+    <b>Giọng mặc định</b><span>${esc(p.default_voice || '—')}</span>
+    <b>Tốc độ</b><span>${p.native_speed ? 'do server xử lý' : 'ffmpeg chỉnh sau'}</span>
+    <b>Danh sách giọng</b><span>${p.voices_live ? 'lấy trực tuyến' : 'cố định'}</span>
+    ${(p.voices_urls || []).length ? `<b>API giọng</b><span style="word-break:break-all">${esc(p.voices_urls.join(' → '))}</span>` : ''}
+  </div>`;
+
+  if (p.missing_env && p.missing_env.length) {
+    const lines = (p.env_help || []).map(h => `${h.name}=${h.example}`).join('\n');
+    body += `<p class="small" style="margin:14px 0 0">Thiếu biến môi trường. Thêm vào file <code>.env</code> ở thư mục dự án rồi khởi động lại app:</p>
+      <pre>${esc(lines)}</pre>`;
+  } else if (p.url_ok === false) {
+    body += `<p class="small" style="margin:14px 0 0">URL TTS không hợp lệ hoặc chưa có scheme <code>http(s)://</code>. Sửa giá trị trong <code>config.json</code> hoặc biến môi trường tương ứng.</p>`;
+  } else {
+    body += `<p class="small muted" style="margin:14px 0 0">Đã có đủ cấu hình. Nếu render vẫn lỗi, bấm kiểm tra kết nối bên dưới để xem phản hồi từ server TTS.</p>`;
+  }
+
+  body += `<div class="row" style="margin-top:14px">
+    <button type="button" class="ghost sm" id="pcheck">Kiểm tra kết nối</button>
+    <span class="small muted" id="pcheckres"></span>
+  </div>`;
+  showModal(p.label, body);
+
+  $('#pcheck').onclick = async () => {
+    const out = $('#pcheckres');
+    out.textContent = 'Đang kiểm tra…';
+    try {
+      const j = await (await fetch('/api/voices/' + encodeURIComponent(pid))).json();
+      if (j.error) out.innerHTML = `<span class="err">Lỗi: ${esc(j.error)}</span>`;
+      else {
+        out.textContent = `OK · ${(j.voices || []).length} giọng đọc${j.cached ? ' (cache)' : ''}`;
+        VOICES[pid] = j.voices || [];
+        VOICE_INFO[pid] = { err: '' };
+        ['c', 'r'].forEach(pre => {
+          if ($('#' + pre + '_provider').value === pid) {
+            fillVoiceSelect(pre, VOICES[pid]);
+            voiceNote(pre, `${VOICES[pid].length} giọng · lấy từ API`);
+          }
+        });
+      }
+    } catch (e) {
+      out.innerHTML = '<span class="err">Không gọi được API</span>';
+    }
+  };
+}
+
+/* ---------------------------------------------------------------- chuyển khung nhìn */
+function stopVideo() {
+  const v = $('#pvideo');
+  if (v) { v.pause(); v.removeAttribute('src'); v.load(); }
+}
+
+function showCreate() {
+  CURRENT = null;
+  stopVideo();
+  $('#view-create').hidden = false;
+  $('#view-detail').hidden = true;
+  renderProjects();
+}
+
+function showDetail() {
+  $('#view-create').hidden = true;
+  $('#view-detail').hidden = false;
+}
+
+$('#pnew').onclick = showCreate;
+
+/* ---------------------------------------------------------------- provider & voice */
+function fillProviderSelects() {
+  const opts = (CAPS.providers || []).map(p => `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join('');
+  ['c', 'r'].forEach(pre => {
+    const sel = $('#' + pre + '_provider');
+    sel.innerHTML = opts;
+    sel.onchange = () => { syncProvider(pre, true); };
+  });
+  ['c', 'r'].forEach(pre => {
+    const am = $('#' + pre + '_audio_mode');
+    if (am) am.onchange = () => { $('#' + pre + '_bgwrap').hidden = am.value !== 'duck'; };
+    const voice = $('#' + pre + '_voice');
+    if (voice) voice.onchange = () => { VOICE_WANTED[pre] = voice.value; };
+  });
+}
+
+function fillFontSelects() {
+  const fonts = (CAPS && CAPS.fonts) || ['DejaVu Sans'];
+  const html = fonts.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join('');
+  ['c', 'r'].forEach(pre => {
+    const sel = $('#' + pre + '_font_name');
+    if (sel) sel.innerHTML = html;
+  });
+}
+
+function providerMeta(pid) {
+  return (CAPS && CAPS.providers || []).find(p => p.id === pid) || {};
+}
+
+function syncProvider(pre, resetVoice) {
+  const pid = $('#' + pre + '_provider').value;
+  const meta = providerMeta(pid);
+  const note = $('#' + pre + '_speed_note');
+  if (note) note.textContent = meta.native_speed
+    ? 'Tốc độ được gửi lên server (âm thanh tự nhiên hơn).'
+    : 'Audio được chỉnh tốc độ bằng ffmpeg sau khi nhận.';
+  if (resetVoice) VOICE_WANTED[pre] = meta.default_voice || '';
+  loadVoices(pid, pre);
+}
+
+function fillVoiceSelect(pre, list) {
+  const sel = $('#' + pre + '_voice');
+  if (!sel) return;
+  const items = list || [];
+  const wanted = VOICE_WANTED[pre] || '';
+  let html = items.map(v =>
+    `<option value="${esc(v.id)}">${esc(v.label || v.id)}</option>`).join('');
+  if (wanted && !items.some(v => v.id === wanted)) {
+    html = `<option value="${esc(wanted)}">${esc(wanted)} (giữ lựa chọn hiện tại)</option>` + html;
+  }
+  sel.innerHTML = html || '<option value="">— chưa có danh sách giọng —</option>';
+  if (wanted && [...sel.options].some(o => o.value === wanted)) sel.value = wanted;
+  else if (sel.options.length && sel.options[0].value) sel.selectedIndex = 0;
+  VOICE_WANTED[pre] = sel.value;
+}
+
+function voiceNote(pre, text, isErr) {
+  const el = $('#' + pre + '_voice_note');
+  if (!el) return;
+  el.textContent = text || '';
+  el.classList.toggle('err', !!isErr);
+}
+
+function loadVoices(pid, pre) {
+  const fill = list => { fillVoiceSelect(pre, list); return list; };
+  const noteFor = (list, err) => {
+    if (err) voiceNote(pre, `Không tải được danh sách giọng · ${err}`, true);
+    else if (!list.length) voiceNote(pre, 'Danh sách giọng trống.', true);
+    else voiceNote(pre, `${list.length} giọng · lấy từ API`);
+  };
+  if (VOICES[pid]) {
+    const info = VOICE_INFO[pid] || {};
+    noteFor(VOICES[pid], info.err);
+    return Promise.resolve(fill(VOICES[pid]));
+  }
+  if (!VOICE_INFLIGHT[pid]) {
+    VOICE_INFLIGHT[pid] = (async () => {
+      let list = [], err = '';
+      try {
+        const j = await (await fetch('/api/voices/' + encodeURIComponent(pid))).json();
+        if (j.error) err = j.error;
+        else list = j.voices || [];
+      } catch (e) {
+        err = 'không gọi được API';
+      }
+      VOICES[pid] = list;
+      VOICE_INFO[pid] = { err };
+      delete VOICE_INFLIGHT[pid];
+      return { list, err };
+    })();
+  }
+  return VOICE_INFLIGHT[pid].then(({ list, err }) => {
+    fill(list);
+    noteFor(list, err);
+    return list;
+  });
+}
+
+/* ---------------------------------------------------------------- giá trị mặc định */
+function bindRanges() {
+  $$('input[type=range][id]').forEach(el => {
+    const out = document.querySelector(`[data-val="${el.id}"]`);
+    if (!out) return;
+    const upd = () => { out.textContent = (+el.value).toFixed(2); };
+    el.addEventListener('input', upd); upd();
+  });
+}
+bindRanges();
+
+function setVal(id, v) {
+  const el = document.getElementById(id);
+  if (!el || v === undefined || v === null) return;
+  if (el.tagName === 'SELECT' && v !== '' && ![...el.options].some(o => o.value === String(v))) {
+    el.add(new Option(`${v} (không có trong danh sách)`, v));
+  }
+  el.value = v;
+  el.dispatchEvent(new Event('input'));
+  el.dispatchEvent(new Event('change'));
+}
+
+function applyDefaults(d) {
+  $('#c_provider').value = d.provider || '';
+  VOICE_WANTED.c = d.voice || '';
+  setVal('c_voice', d.voice);
+  setVal('c_font_name', d.font_name);
+  setVal('c_font_size', d.font_size);
+  setVal('c_tts_speed', d.base_speed);
+  setVal('c_max_speedup', d.max_speedup);
+  setVal('c_max_lead', d.max_lead);
+  setVal('c_max_delay', d.max_delay);
+  setVal('c_bg_volume', d.bg_volume);
+  setVal('c_sub_mode', d.sub_mode);
+  setVal('c_audio_mode', d.audio_mode);
+  setVal('c_encoder', d.encoder);
+  setVal('c_decoder', d.decoder);
+  setVal('c_retime_sub', d.retime_sub ? '1' : '0');
+  $('#c_bgwrap').hidden = d.audio_mode !== 'duck';
+  syncProvider('c', false);
+  applyParamsToForm('r', {
+    provider: d.provider, voice: d.voice, tts_speed: d.base_speed,
+    sub_mode: d.sub_mode, audio_mode: d.audio_mode, bg_volume: d.bg_volume,
+    max_speedup: d.max_speedup, max_lead: d.max_lead, max_delay: d.max_delay,
+    retime_sub: d.retime_sub, encoder: d.encoder, decoder: d.decoder,
+    font_name: d.font_name, font_size: d.font_size,
+  });
+}
+
+function applyParamsToForm(pre, p) {
+  p = p || {};
+  if (p.provider) document.getElementById(pre + '_provider').value = p.provider;
+  if (p.voice !== undefined) VOICE_WANTED[pre] = p.voice;
+  setVal(pre + '_voice', p.voice);
+  setVal(pre + '_tts_speed', p.tts_speed);
+  setVal(pre + '_sub_mode', p.sub_mode);
+  setVal(pre + '_audio_mode', p.audio_mode);
+  setVal(pre + '_bg_volume', p.bg_volume);
+  setVal(pre + '_max_speedup', p.max_speedup);
+  setVal(pre + '_max_lead', p.max_lead);
+  setVal(pre + '_max_delay', p.max_delay);
+  setVal(pre + '_retime_sub', p.retime_sub === undefined ? undefined : (p.retime_sub ? '1' : '0'));
+  setVal(pre + '_encoder', p.encoder);
+  setVal(pre + '_decoder', p.decoder);
+  setVal(pre + '_font_name', p.font_name);
+  setVal(pre + '_font_size', p.font_size);
+  if (p.dub !== undefined) document.getElementById(pre + '_dub').checked = p.dub !== false;
+  document.getElementById(pre + '_bgwrap').hidden =
+    document.getElementById(pre + '_audio_mode').value !== 'duck';
+  syncProvider(pre, false);
+}
+
+function formParams(pre) {
+  const get = k => document.getElementById(pre + '_' + k);
+  return {
+    provider: get('provider').value,
+    voice: get('voice').value,
+    sub_mode: get('sub_mode').value,
+    font_name: get('font_name').value,
+    font_size: +get('font_size').value,
+    retime_sub: get('retime_sub').value === '1',
+    tts_speed: +get('tts_speed').value,
+    audio_mode: get('audio_mode').value,
+    bg_volume: +get('bg_volume').value,
+    max_lead: +get('max_lead').value,
+    max_delay: +get('max_delay').value,
+    max_speedup: +get('max_speedup').value,
+    encoder: get('encoder').value,
+    decoder: get('decoder').value,
+    dub: get('dub').checked,
+  };
+}
+
+function collectParams(pre, fd) {
+  const p = formParams(pre);
+  Object.entries(p).forEach(([k, v]) => {
+    fd.append(k, typeof v === 'boolean' ? (v ? '1' : '0') : v);
+  });
+}
+
+/* ---------------------------------------------------------------- tạo dự án */
+$('#c_dub').onchange = e => { $('#c_dubopts').hidden = !e.target.checked; };
+
+async function createProject(start) {
+  $('#c_msg').textContent = '';
+  const vf = $('#c_video').files[0], sf = $('#c_srt').files[0];
+  if (!vf || !sf) { $('#c_msg').textContent = 'Chọn cả video và file SRT.'; return; }
+  const fd = new FormData();
+  fd.append('name', $('#c_name').value);
+  fd.append('video', vf);
+  fd.append('srt', sf);
+  if (!start) fd.append('start', '0');
+  collectParams('c', fd);
+  const btns = [$('#c_go'), $('#c_save')];
+  btns.forEach(b => b.disabled = true);
+  try {
+    const r = await fetch('/api/projects', { method: 'POST', body: fd });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    const params = formParams('c');
+    if (!start) {
+      await loadProjects();
+      await openProject(j.project_id, params);
+      $('#c_msg').textContent = '';
+      $('#c_name').value = '';
+      $('#c_video').value = '';
+      $('#c_srt').value = '';
+      return;
+    }
+    startPolling(j, 'Đã lưu dự án, đang render…');
+    loadProjects();
+  } catch (err) {
+    $('#c_msg').textContent = 'Lỗi: ' + err.message;
+  } finally {
+    btns.forEach(b => b.disabled = false);
+  }
+}
+
+$('#f').onsubmit = e => { e.preventDefault(); createProject(true); };
+$('#c_save').onclick = () => createProject(false);
+
+/* ---------------------------------------------------------------- render lại */
+$('#rf').onsubmit = async e => {
+  e.preventDefault();
+  if (!CURRENT) return;
+  $('#r_msg').textContent = '';
+  const fd = new FormData();
+  collectParams('r', fd);
+  const btn = $('#r_go');
+  btn.disabled = true;
+  try {
+    const r = await fetch(`/api/projects/${CURRENT.id}/jobs`, { method: 'POST', body: fd });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    startPolling(j, 'Đang render lại…');
+  } catch (err) {
+    $('#r_msg').textContent = 'Lỗi: ' + err.message;
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+/* ---------------------------------------------------------------- nghe thử */
+$('#audclose').onclick = () => {
+  const a = $('#aud'); a.pause(); a.removeAttribute('src'); a.load();
+  $('#audcard').hidden = true;
+};
+
+async function testTTS(pre) {
+  const fd = new FormData();
+  fd.append('provider', document.getElementById(pre + '_provider').value);
+  fd.append('voice', document.getElementById(pre + '_voice').value);
+  fd.append('tts_speed', document.getElementById(pre + '_tts_speed').value);
+  fd.append('text', document.getElementById(pre + '_tts_text').value);
+  $('#audcard').hidden = false;
+  $('#audmsg').textContent = 'Đang gọi TTS…';
+  const r = await fetch('/api/tts-test', { method: 'POST', body: fd });
+  if (!r.ok) {
+    let msg = 'HTTP ' + r.status;
+    try { msg = (await r.json()).error || msg; } catch (e) { /* ignore */ }
+    $('#audmsg').textContent = 'Lỗi: ' + msg;
+    return;
+  }
+  const a = $('#aud');
+  a.src = URL.createObjectURL(await r.blob());
+  a.play();
+  $('#audmsg').textContent = 'OK · ' + (document.getElementById(pre + '_provider').selectedOptions[0] || {}).textContent;
+}
+$('#c_ttstest').onclick = () => testTTS('c');
+$('#r_ttstest').onclick = () => testTTS('r');
+
+/* ---------------------------------------------------------------- danh sách dự án */
+$('#prefresh').onclick = loadProjects;
+$('#pdel').onclick = () => CURRENT && removeProject(CURRENT.id);
+
+async function loadProjects() {
+  let list = [];
+  try {
+    const r = await fetch('/api/projects');
+    list = await r.json();
+    if (!Array.isArray(list)) list = [];
+  } catch (e) { list = []; }
+  PROJECTS = list;
+  $('#pcount').textContent = list.length ? `(${list.length})` : '';
+  renderProjects();
+}
+
+function providerLabel(id) { return providerMeta(id).label || id || '—'; }
+
+function renderProjects() {
+  const list = $('#plist');
+  $('#pempty').hidden = PROJECTS.length > 0;
+  list.innerHTML = PROJECTS.map(p => {
+    const last = p.last;
+    const thumb = p.has_thumb
+      ? `<img src="/api/projects/${p.id}/thumb" alt="" loading="lazy" onerror="this.remove()">`
+      : '<span>&#9654;</span>';
+    const meta = last
+      ? `${p.runs} lần · ${STATUS[last.status] || esc(last.status)}`
+      : 'chưa render';
+    return `<div class="pitem${CURRENT && CURRENT.id === p.id ? ' active' : ''}" role="button" tabindex="0"
+        data-open="${p.id}" title="${esc(p.name)}">
+      <div class="th">${thumb}</div>
+      <div style="min-width:0">
+        <div class="nm">${esc(p.name)}</div>
+        <div class="mt">${esc(meta)}</div>
+      </div>
+      <button class="x" type="button" data-del="${p.id}" title="Xoá dự án" aria-label="Xoá">&times;</button>
+    </div>`;
+  }).join('');
+}
+
+$('#plist').addEventListener('click', e => {
+  const del = e.target.closest('[data-del]');
+  if (del) { removeProject(del.dataset.del); return; }
+  const open = e.target.closest('[data-open]');
+  if (open) openProject(open.dataset.open);
+});
+$('#plist').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const open = e.target.closest('[data-open]');
+  if (open) { e.preventDefault(); openProject(open.dataset.open); }
+});
+
+async function removeProject(pid) {
+  const p = PROJECTS.find(x => x.id === pid);
+  if (!confirm(`Xoá dự án "${p ? p.name : pid}"? Video, SRT và các bản render đã lưu sẽ bị xoá vĩnh viễn.`)) return;
+  try {
+    const r = await fetch('/api/projects/' + pid, { method: 'DELETE' });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    if (CURRENT && CURRENT.id === pid) showCreate();
+    loadProjects();
+  } catch (err) {
+    alert('Không xoá được: ' + err.message);
+  }
+}
+
+async function openProject(pid, params) {
+  try {
+    const m = await (await fetch('/api/projects/' + pid)).json();
+    if (m.error) throw new Error(m.error);
+    CURRENT = m;
+    showDetail();
+    renderProjects();
+    $('#ptitle').textContent = m.name;
+    $('#pmeta').textContent = `${m.video.name} · ${m.video.size_text} · tạo ${fmtDate(m.created)}`;
+    const v = $('#pvideo');
+    v.src = `/api/projects/${pid}/video`;
+    $('#ptrack').src = `/api/projects/${pid}/subs.vtt`;
+    $('#psrtname').textContent = m.srt.name || '';
+    $('#plinks').innerHTML =
+      `<a class="dl2" href="/api/projects/${pid}/video" download="${esc(m.video.name)}">Tải video gốc</a>`
+      + `<a class="dl2" href="/api/projects/${pid}/subs.srt" download="${esc(m.srt.name)}">Tải SRT gốc</a>`;
+    $('#psrt').textContent = 'Đang tải phụ đề…';
+    fetch(`/api/projects/${pid}/subs.srt`).then(r => r.text())
+      .then(t => { $('#psrt').textContent = t; })
+      .catch(() => { $('#psrt').textContent = 'Không đọc được file SRT.'; });
+    renderRuns(m.runs);
+    const last = m.runs && m.runs.length ? m.runs[m.runs.length - 1] : null;
+    applyParamsToForm('r', params || (last ? last.params : DEFAULTS));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (err) {
+    alert('Không mở được dự án: ' + err.message);
+  }
+}
+window.openProjectById = openProject;
+
+async function refreshDetail() {
+  if (!CURRENT) return;
+  try {
+    const m = await (await fetch('/api/projects/' + CURRENT.id)).json();
+    if (m.error) return;
+    CURRENT = m;
+    renderRuns(m.runs);
+  } catch (e) { /* ignore */ }
+}
+
+function renderRuns(runs) {
+  const el = $('#pruns');
+  if (!runs || !runs.length) { el.innerHTML = '<p class="muted small" style="margin:0">Chưa có lần render nào.</p>'; return; }
+  el.innerHTML = [...runs].reverse().map(r => {
+    const p = r.params || {};
+    const outs = (r.outputs || []).map(o => {
+      const href = `/api/projects/${CURRENT.id}/runs/${r.id}/download/${encodeURIComponent(o.name)}`;
+      if (o.mode === 'srt') return `<a class="dl2" href="${href}">${esc(o.name)}</a>`;
+      const prev = `/api/projects/${CURRENT.id}/runs/${r.id}/preview/${encodeURIComponent(o.name)}`;
+      return `<a class="dl" href="${href}">Tải ${esc(o.name)} <span style="opacity:.8;font-weight:400">${esc(o.size || '')}</span></a>`
+           + `<a class="dl2" href="${prev}" target="_blank" rel="noopener">Xem</a>`;
+    }).join('');
+    return `<div class="run">
+      <div class="row between">
+        <div class="row">
+          <span class="pill ${esc(r.status)}">${STATUS[r.status] || esc(r.status || '')}</span>
+          <b>${esc(providerLabel(p.provider))} · ${esc(p.voice || '—')}</b>
+        </div>
+        <span class="muted small">${fmtDate(r.created)}</span>
+      </div>
+      <div class="muted small">
+        ${esc(p.sub_mode || '')} · ${esc(p.audio_mode || '')}${p.dub === false ? ' · không lồng tiếng' : ''}
+        ${p.tts_speed ? ' · tốc độ ' + (+p.tts_speed).toFixed(2) + '×' : ''}
+      </div>
+      ${r.error ? `<p class="err small" style="margin:6px 0 0;white-space:pre-wrap">${esc(r.stage ? r.stage + ' — ' : '')}${esc(r.error)}</p>` : ''}
+      <div class="outs">${outs}</div>
+      ${(r.logs && r.logs.length) ? `<details${r.error ? ' open' : ''}><summary>Log chi tiết (${r.logs.length} dòng)</summary><pre>${esc(r.logs.join('\n'))}</pre></details>` : ''}
+    </div>`;
+  }).join('');
+}
+
+/* ---------------------------------------------------------------- job & tiến độ */
+function startPolling(res, msg) {
+  const card = $('#jobcard');
+  card.hidden = false;
+  $('#jstage').textContent = msg || 'Đang xử lý…';
+  $('#jbar').style.width = '0';
+  $('#jpct').textContent = '0%';
+  $('#jstatus').textContent = '';
+  $('#jresult').innerHTML = '';
+  $('#jlog').textContent = '';
+  $('#jlogwrap').open = false;
+  clearInterval(TIMER);
+
+  const jobId = res.job_id, projectId = res.project_id;
+  TIMER = setInterval(async () => {
+    let j = null, httpOk = false;
+    try {
+      const r = await fetch('/api/jobs/' + jobId, {cache: 'no-store'});
+      httpOk = r.ok;
+      j = await r.json();
+    } catch (e) {
+      $('#jstatus').textContent = 'Mất kết nối tới server, đang thử lại…';
+      return;
+    }
+    if (!httpOk || !j || !j.id) {
+      clearInterval(TIMER);
+      $('#jstage').textContent = 'Không tìm thấy job';
+      $('#jstatus').textContent = (j && j.error)
+        ? j.error : 'Server có thể đã khởi động lại; xem log đã lưu trong lịch sử dự án.';
+      return;
+    }
+    $('#jstage').textContent = j.stage || j.status;
+    $('#jpct').textContent = j.progress + '%';
+    $('#jbar').style.width = j.progress + '%';
+    $('#jstatus').textContent = STATUS[j.status] || j.status;
+    const log = $('#jlog');
+    log.textContent = (j.logs || []).join('\n');
+    log.scrollTop = log.scrollHeight;
+    if (j.status === 'error') $('#jlogwrap').open = true;
+
+    if (j.status === 'done' || j.status === 'error') {
+      clearInterval(TIMER);
+      let html = '';
+      if (j.status === 'error') {
+        const detail = (j.stage ? j.stage + ' — ' : '') + (j.error || 'Render lỗi (không có thông điệp)');
+        html += `<p class="err small" style="margin:10px 0 0;white-space:pre-wrap">${esc(detail)}</p>`;
+      } else {
+        html += (j.outputs || []).map(o => {
+          const href = `/api/projects/${projectId}/runs/${jobId}/download/${encodeURIComponent(o.name)}`;
+          if (o.mode === 'srt') return `<a class="dl2" href="${href}">${esc(o.name)}</a>`;
+          const prev = `/api/projects/${projectId}/runs/${jobId}/preview/${encodeURIComponent(o.name)}`;
+          return `<a class="dl" href="${href}">Tải ${esc(o.name)} (${esc(o.size || '')})</a>`
+               + `<a class="dl2" href="${prev}" target="_blank" rel="noopener">Xem</a>`;
+        }).join('');
+      }
+      html += `<div style="margin-top:8px"><button class="ghost sm" onclick="openProjectById('${projectId}')">Mở dự án</button></div>`;
+      $('#jresult').innerHTML = html;
+      setTimeout(() => {
+        loadProjects();
+        if (CURRENT && CURRENT.id === projectId) refreshDetail();
+      }, 600);
+    }
+  }, 1200);
+}
+
+$('#jclose').onclick = () => { $('#jobcard').hidden = true; };
+</script>
+</body>
+</html>
