@@ -68,6 +68,20 @@ class EnvFileTests(unittest.TestCase):
             with self.assertRaises(EnvFileError):
                 parse_env(bad)
 
+    def test_example_is_systemd_safe(self):
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".env.example")
+        with open(path, encoding="utf-8") as fh:
+            for n, line in enumerate(fh, 1):
+                s = line.strip()
+                if not s or s.startswith("#"):
+                    continue
+                _, _, value = s.partition("=")
+                if value.startswith(("'", '"')):
+                    continue
+                self.assertNotRegex(
+                    value, r"\s#",
+                    f".env.example dòng {n} có comment cuối dòng; systemd sẽ coi đó là giá trị")
+
     def test_no_override_by_default(self):
         with tempfile.TemporaryDirectory() as td:
             p = os.path.join(td, ".env")

@@ -164,7 +164,6 @@ After=network.target
 Type=simple
 User=orangepi
 WorkingDirectory=/opt/subdub-orangepi
-EnvironmentFile=/opt/subdub-orangepi/.env
 ExecStart=/opt/subdub-orangepi/.venv/bin/gunicorn -c gunicorn.conf.py app:app
 Restart=on-failure
 RestartSec=3
@@ -179,7 +178,9 @@ sudo systemctl enable --now subdub
 sudo systemctl status subdub
 ```
 
-`EnvironmentFile` should contain only environment variables; **do not put API keys directly in the unit file**.
+The app reads `.env` from `WorkingDirectory` itself, so **`EnvironmentFile` is not required**. Do not put API keys directly in the unit file.
+
+If you still use `EnvironmentFile=/opt/subdub-orangepi/.env`, the `.env` file **must not contain inline comments**: systemd treats everything after the value (including `# ...`) as part of the value, producing errors such as `TTS_WORKERS='2  # ...' is invalid`. Put comments on their own lines, or omit `EnvironmentFile` as in the example above.
 
 ## Configuration
 
@@ -570,6 +571,7 @@ python3 app.py
 | Cannot delete a project | It is rendering or a file is open | Wait for the job to finish, close the file, retry. |
 | Port 8080 is in use | Another service owns the port | Set `SUBDUB_PORT` or stop the other service. |
 | Gunicorn listens on 8081 | `gunicorn.conf.py` defaults to 8081 | Change `bind` or open the correct port. |
+| Service loops with `TTS_WORKERS='2  # ...' is invalid` | `systemd EnvironmentFile` does not strip inline comments | Remove `EnvironmentFile` (the app reads `.env` itself) or move comments to their own lines. |
 | Slow rendering, high CPU | libx264 burn-in or too many TTS workers | Use `h264_rkmpp`, lower `TTS_WORKERS`, try `soft`. |
 
 When reporting a bug, include:

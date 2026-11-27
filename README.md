@@ -164,7 +164,6 @@ After=network.target
 Type=simple
 User=orangepi
 WorkingDirectory=/opt/subdub-orangepi
-EnvironmentFile=/opt/subdub-orangepi/.env
 ExecStart=/opt/subdub-orangepi/.venv/bin/gunicorn -c gunicorn.conf.py app:app
 Restart=on-failure
 RestartSec=3
@@ -179,7 +178,9 @@ sudo systemctl enable --now subdub
 sudo systemctl status subdub
 ```
 
-`EnvironmentFile` chỉ chứa biến môi trường; **không đặt API key trực tiếp trong file unit**.
+Ứng dụng tự đọc file `.env` trong `WorkingDirectory`, nên **không cần `EnvironmentFile`**. Không đặt API key trực tiếp trong file unit.
+
+Nếu vẫn muốn dùng `EnvironmentFile=/opt/subdub-orangepi/.env`, file `.env` **không được có comment cuối dòng**: systemd coi mọi thứ sau giá trị (kể cả `# ...`) là một phần của giá trị và sẽ báo lỗi kiểu `TTS_WORKERS='2  # ...' không hợp lệ`. Hãy đặt comment trên dòng riêng hoặc bỏ `EnvironmentFile` như mẫu trên.
 
 ## Cấu hình
 
@@ -570,6 +571,7 @@ python3 app.py
 | Không xoá được dự án | Dự án đang render hoặc file đang mở | Chờ job xong, đóng file rồi thử lại. |
 | Cổng 8080 bị chiếm | Ứng dụng khác đang dùng cổng | Đặt `SUBDUB_PORT` khác hoặc dừng ứng dụng kia. |
 | Gunicorn chạy cổng 8081 | `gunicorn.conf.py` mặc định 8081 | Đổi `bind` hoặc dùng đúng cổng khi mở trình duyệt. |
+| Service lặp lỗi `TTS_WORKERS='2  # ...' không hợp lệ` | `systemd EnvironmentFile` không bỏ comment cuối dòng | Bỏ `EnvironmentFile` (app tự đọc `.env`) hoặc chuyển comment lên dòng riêng. |
 | App chạy chậm, CPU cao | Burn-in + libx264 hoặc quá nhiều TTS worker | Dùng `h264_rkmpp`, giảm `TTS_WORKERS`, thử `soft`. |
 
 Khi báo lỗi, nên gửi kèm:
